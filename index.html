@@ -10,7 +10,7 @@
     <title>Les Points Rebelles | Broderie faite main aux Sorinières</title>
     <meta
       name="description"
-      content="Broderies et kits DIY faits main aux Sorinières, accessoires en PLA et box broderie à l’abonnement."
+      content="Broderies et kits DIY faits main aux Sorinières, et accessoires en PLA imprimés à l’atelier."
     />
     <link rel="canonical" href="https://lespointsrebelles.netlify.app/" />
     <meta property="og:site_name" content="Les Points Rebelles" />
@@ -50,7 +50,8 @@
       }
     </script>
   </head>
-  <body>
+  <!-- Box en pause : retirer la classe « box-paused » pour la réactiver (index.html et stand.html) -->
+  <body class="box-paused">
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 
     <!-- ── HEADER ── -->
@@ -94,11 +95,12 @@
           </div>
           <p class="hero-text reveal">
             Bienvenue dans mon atelier ! Ici, tout est dessiné et brodé à la main, en <strong>kit DIY</strong> à broder soi-même
-            ou en broderie finie, prête à offrir. Et pour toujours avoir un projet en cours, il y a la <strong>box</strong>.
+            ou en broderie finie, prête à offrir.<span data-box-active> Et pour toujours avoir un projet en cours, il y a la <strong>box</strong>.</span>
           </p>
           <div class="hero-actions reveal">
-            <a class="btn btn-primary" href="#abonnement">Découvrir la box</a>
-            <a class="btn btn-ghost" href="#produits">Les collections</a>
+            <a class="btn btn-primary" href="#abonnement" data-box-active>Découvrir la box</a>
+            <a class="btn btn-ghost" href="#produits" data-box-active>Les collections</a>
+            <a class="btn btn-primary" href="#produits" data-box-paused>Découvrir la boutique</a>
             <button type="button" class="btn btn-outline js-open-gift-card">🎁 Carte cadeau</button>
           </div>
           <p class="trust-inline reveal">
@@ -118,14 +120,20 @@
         <div class="section-box-inner reveal">
           <div class="section-header section-header--box">
             <h2 id="abo-title">La box</h2>
-            <p class="section-sub section-sub--tight">
+            <p class="section-sub section-sub--tight" data-box-active>
 				Un nouveau motif chaque mois ou un mois sur deux, les accessoires inclus, livré chez vous (livraison incluse).
 				Pour les addict·es qui veulent toujours un projet en cours.
             </p>
           </div>
 
           <div class="box-layout">
-          <div class="cards pricing pricing--two" role="list">
+          <div class="card box-pause-card" data-box-paused>
+            <div class="card-tag card-tag--special">En pause</div>
+            <p class="box-pause-title">La box fait une pause</p>
+            <p>Je prends le temps de préparer de nouveaux motifs. Laissez-moi votre email pour être prévenu·e de son retour.</p>
+            <button type="button" class="btn btn-primary" data-open-custom-request data-custom-request-title="Être prévenu·e du retour de la box" data-custom-request-prefill="Bonjour, j'aimerais être prévenu·e quand la box reviendra.">Être prévenu·e de son retour</button>
+          </div>
+          <div class="cards pricing pricing--two" role="list" data-box-active>
             <article class="card pricing-card reveal" role="listitem" id="box">
               <div class="card-tag">Abonnement</div>
               <div class="price" id="box-price-monthly">… <sup>€</sup><span class="price-period"> / box</span></div>
@@ -172,7 +180,7 @@
             </p>
           </div>
 
-          <div class="box-faq">
+          <div class="box-faq" data-box-active>
             <h3 class="box-faq-title">Questions sur la box</h3>
             <div class="box-faq-body">
               <details class="faq-item">
@@ -198,7 +206,7 @@
             </div>
           </div>
 
-          <div class="box-manage">
+          <div class="box-manage" data-box-active>
             <p class="box-manage-text">Déjà abonné·e ?</p>
             <button type="button" class="btn btn-ghost btn-sm" id="open-subscription-manage-top">Gérer mon abonnement</button>
           </div>

@@ -358,7 +358,10 @@ const LPS_MODALS_HTML = `
             <strong>Retour et remboursement :</strong> les articles doivent être renvoyés dans les 14 jours suivant votre demande ; les frais de retour sont à votre charge.
             Le remboursement, frais de livraison initiaux compris, est effectué par le même moyen de paiement au plus tard 14 jours après réception de votre demande. Il peut être différé jusqu’à la récupération des articles ou la preuve de leur expédition.
           </p>
-          <p>
+          <p data-box-paused>
+            <strong>Box broderie :</strong> la box est actuellement en pause : aucun abonnement n’est proposé.
+          </p>
+          <p data-box-active>
             <strong>Abonnement box :</strong> l’abonnement est résiliable à tout moment via « Gérer mon abonnement » ; aucun nouveau prélèvement n’est effectué après la résiliation et une box déjà payée reste envoyée.
           </p>
 

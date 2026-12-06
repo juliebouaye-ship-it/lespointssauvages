@@ -2987,3 +2987,27 @@ input[type="number"]::-webkit-inner-spin-button {
 .card-thumb {
   aspect-ratio: 1 / 1;
 }
+
+/* ── Box en pause (classe box-paused sur <body>) ── */
+body.box-paused [data-box-active],
+body:not(.box-paused) [data-box-paused] {
+  display: none !important;
+}
+
+.box-pause-card {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  background: var(--rose-soft);
+  border-color: var(--rose);
+}
+
+.box-pause-card p {
+  margin: 0;
+}
+
+.box-pause-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
