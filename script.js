@@ -15,45 +15,85 @@ function formatEuroPlain(amount) {
 }
 
 function syncDisplayedPrices() {
-  const prixPetit = document.getElementById("price-petit");
-  const prixGrand = document.getElementById("price-grand");
-  const prixChat = document.getElementById("price-chat");
-  if (prixPetit) {
-    prixPetit.textContent = `À partir de : ${formatEuro(PRODUCT_BASE_EUR.petit.kit)}`;
-  }
-  if (prixGrand) {
-    prixGrand.textContent = `À partir de : ${formatEuro(PRODUCT_BASE_EUR.grand.kit)}`;
-  }
-  if (prixChat) { 
-    prixChat.textContent = `À partir de : ${formatEuro(PRODUCT_BASE_EUR.chat.kit)}`;
-  }
+  /* Les montants viennent uniquement de Supabase : sans prix, on l'affiche
+     clairement et on désactive la commande du produit concerné. */
+  const PRICE_MISSING = "Prix bientôt disponible";
+  const setPlain = (el, value) => {
+    if (el) el.textContent = isPrice(value) ? formatEuroPlain(value) : "…";
+  };
 
-  const ear = document.getElementById("accessory-price-oreilles");
-  const stand = document.getElementById("accessory-price-stand");
-  if (ear && ACCESSORY_PRODUCTS["oreilles-chat"]) {
-    ear.textContent = `${formatEuro(ACCESSORY_PRODUCTS["oreilles-chat"].price)} · PLA biosourcé`;
-  }
-  if (stand && ACCESSORY_PRODUCTS["stand-triangle"]) {
-    stand.textContent = `${formatEuro(ACCESSORY_PRODUCTS["stand-triangle"].price)} · PLA biosourcé`;
-  }
+  document.querySelectorAll("[data-price-product]").forEach((el) => {
+    const id = el.getAttribute("data-price-product");
+    const values = Object.values(PRODUCT_BASE_EUR[id] || {}).filter(isPrice);
+    const distinct = [...new Set(values)];
+    el.textContent = !values.length
+      ? PRICE_MISSING
+      : distinct.length === 1
+        ? formatEuro(distinct[0])
+        : `À partir de : ${formatEuro(Math.min(...values))}`;
+    el.closest(".card")?.querySelectorAll("[data-open-order]").forEach((btn) => {
+      const price = PRODUCT_BASE_EUR[id]?.[btn.getAttribute("data-order-format")];
+      btn.disabled = !isPrice(price);
+    });
+  });
+
+  document.querySelectorAll("[data-price-accessory]").forEach((el) => {
+    const accessory = ACCESSORY_PRODUCTS[el.getAttribute("data-price-accessory")];
+    const priced = isPrice(accessory?.price);
+    el.textContent = priced ? `${formatEuro(accessory.price)} · PLA biosourcé` : `${PRICE_MISSING} · PLA biosourcé`;
+    el.closest(".card")?.querySelectorAll("[data-add-accessory-card]").forEach((btn) => {
+      btn.disabled = !priced;
+    });
+  });
+
+  document.querySelectorAll("[data-bundle-hint]").forEach((el) => {
+    const id = el.getAttribute("data-bundle-hint");
+    const bundle = typeof BUNDLES !== "undefined" ? BUNDLES[id] : null;
+    const price = typeof BUNDLE_PRICES !== "undefined" ? BUNDLE_PRICES[id] : null;
+    el.hidden = !(bundle && isPrice(price));
+    if (el.hidden) return;
+    el.textContent =
+      el.getAttribute("data-bundle-style") === "offer"
+        ? `🎁 ${bundle.hint || bundle.label} : ${formatEuro(price)}`
+        : `🎁 ${bundle.hint || bundle.label} : ${formatEuro(price)}`;
+  });
+
+  /* Carte offre : prix de l'offre et prix normal barré (somme des moins chers) */
+  document.querySelectorAll("[data-offer-card]").forEach((card) => {
+    const id = card.getAttribute("data-offer-card");
+    const bundle = typeof BUNDLES !== "undefined" ? BUNDLES[id] : null;
+    const price = typeof BUNDLE_PRICES !== "undefined" ? BUNDLE_PRICES[id] : null;
+    card.hidden = !(bundle && isPrice(price));
+    if (card.hidden) return;
+    const unitPrices = Object.entries(CATALOG_PRODUCTS)
+      .filter(([, p]) => p.bundle === id)
+      .flatMap(([pid]) => Object.values(PRODUCT_BASE_EUR[pid] || {}).filter(isPrice));
+    const normal = unitPrices.length ? Math.min(...unitPrices) * bundle.size : null;
+    card.querySelector("[data-offer-price]").textContent = formatEuro(price);
+    const was = card.querySelector("[data-offer-was]");
+    was.textContent = normal && normal > price ? `au lieu de ${formatEuro(normal)}` : "";
+  });
+
+  document.querySelectorAll("[data-price-shipping]").forEach((el) => {
+    el.textContent = isPrice(SHIPPING_EUR) ? formatEuro(SHIPPING_EUR) : "…";
+  });
 
   const pm = document.getElementById("box-price-monthly");
   if (pm) {
-    pm.innerHTML = `${formatEuroPlain(BOX_MONTHLY_EUR)} <sup>€</sup><span class="price-period"> / box</span>`;
+    pm.innerHTML = isPrice(BOX_MONTHLY_EUR)
+      ? `${formatEuroPlain(BOX_MONTHLY_EUR)} <sup>€</sup><span class="price-period"> / box</span>`
+      : `<span class="price-missing">${PRICE_MISSING}</span>`;
   }
+  const once = BOX_ONE_SHOT_EUR.abo3Mois;
   const p3 = document.getElementById("box-price-3mois");
-  if (p3) {
-    p3.innerHTML = `${formatEuroPlain(BOX_ONE_SHOT_EUR.abo3Mois)} <sup>€</sup>`;
+  if (p3) p3.innerHTML = isPrice(once) ? `${formatEuroPlain(once)} <sup>€</sup>` : `<span class="price-missing">${PRICE_MISSING}</span>`;
+  const p3Detail = document.getElementById("box-price-3mois-detail");
+  if (p3Detail) {
+    p3Detail.textContent = isPrice(once) ? `${formatEuroPlain(once / 3)} € / box (livraison incluse)` : "Livraison incluse";
   }
 
-  const unitSpan = document.getElementById("box-subscribe-unit-price");
-  if (unitSpan) {
-    unitSpan.textContent = formatEuroPlain(BOX_MONTHLY_EUR);
-  }
-  const onceTotal = document.getElementById("box-once-total-label");
-  if (onceTotal) {
-    onceTotal.textContent = formatEuroPlain(BOX_ONE_SHOT_EUR.abo3Mois);
-  }
+  setPlain(document.getElementById("box-subscribe-unit-price"), BOX_MONTHLY_EUR);
+  setPlain(document.getElementById("box-once-total-label"), once);
 }
 
 function getSupabaseClient() {
@@ -198,11 +238,16 @@ async function persistOrderToSupabase(capture, lines, total, shipping) {
     shipping_address_2: pickup ? null : shipping.address2 || null,
     shipping_postal_code: pickup ? "RETRAIT" : shipping.postalCode,
     shipping_city: pickup ? PICKUP_CITY : shipping.city,
-    shipping_notes: pickup
-      ? [shipping.notes, "Mode de remise: retrait atelier"]
-          .filter(Boolean)
-          .join(" · ")
-      : shipping.notes || null,
+    shipping_notes:
+      [
+        shipping.notes,
+        pickup ? "Mode de remise: retrait atelier" : "",
+        typeof window.getActivePromoCode === "function" && window.getActivePromoCode()
+          ? `Code promo : ${window.getActivePromoCode()}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") || null,
     cart_lines: lines,
   };
   const result = await insertSupabase("orders", payload);
@@ -439,6 +484,7 @@ function setupBoxModal() {
   }
 
   function openBoxModal(flow) {
+    if (flow === "once" && (!ensurePricingReady() || !isPrice(BOX_ONE_SHOT_EUR.abo3Mois))) return;
     const selfRadio = document.getElementById("box-intent-self");
     const giftRadio = document.getElementById("box-intent-gift");
     const monthlyCadence = document.getElementById("box-cadence-monthly");
@@ -592,6 +638,11 @@ function setupBoxModal() {
   });
 
   paypalContinueBtn?.addEventListener("click", () => {
+    if (!document.getElementById("box-cgv")?.checked) {
+      showToast("Merci d'accepter les conditions générales de vente.");
+      document.getElementById("box-cgv")?.focus();
+      return;
+    }
     if (!pendingMonthlyPayPalUrl) {
       showToast("Lien PayPal indisponible pour le moment.");
       return;
@@ -611,9 +662,15 @@ function setupAccessoryAddToCartButtons() {
       const key = btn.getAttribute("data-add-accessory-card");
       const accessory = ACCESSORY_PRODUCTS[key];
       if (!accessory) return;
+      if (!ensurePricingReady()) return;
+      if (!isPrice(accessory.price)) {
+        showToast("Cet article n'a pas encore de prix : écrivez-moi pour le commander.");
+        return;
+      }
 
       const card = btn.closest(".card");
       const color = card?.querySelector(`input[name="accessory-color-${key}"]:checked`)?.value || "Noir";
+      const size = card?.querySelector(`input[name="accessory-size-${key}"]:checked`)?.value || "";
       const qtyRaw = card?.querySelector(".accessory-qty")?.value || "1";
       const quantity = Math.max(1, Number.parseInt(qtyRaw, 10) || 1);
 
@@ -621,6 +678,7 @@ function setupAccessoryAddToCartButtons() {
         product: key,
         quantity,
         color,
+        ...(size ? { size } : {}),
         subtotal: Math.round(accessory.price * quantity * 100) / 100,
       });
       renderOrderCart();
@@ -788,4 +846,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupSubscriptionRequests();
   setupCustomRequestModal();
   setupProductGalleryModal();
+  setupWithdrawalModal();
+  setupLegalLinks();
 });

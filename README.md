@@ -123,6 +123,36 @@ déjà définies pour `stand-orders-list` — rien à ajouter.
 Si tu renommes la table `keepalive` ou retires sa policy `anon` en insertion, mets à
 jour l’URL dans le workflow **et** dans la fonction Netlify.
 
+## Boutique : ajouter un produit ou une collection
+
+Tout se passe dans `components/catalog.js` (collections, produits, couleurs,
+tailles, photos). La page est générée par `components/catalog-render.js`,
+rien à toucher dans `index.html`. Chaque collection a sa propre adresse
+(`/#noel`, `/#accessoires`…), utilisable dans un lien ou un QR code.
+
+**Les prix sont uniquement dans Supabase** (table `price_rules`, scope `site`,
+scope_id `default`) : `product.<id>.kit`, `product.<id>.fini`,
+`accessory.<id>`, `option.*`, `box.aboMensuel`, `box.abo3Mois`, `shipping`.
+Un produit sans prix s'affiche « Prix bientôt disponible » et ne peut pas être
+commandé ; si Supabase ne répond pas, aucune commande payante n'est possible.
+Les clés manquantes sont listées dans la console du navigateur.
+Nouveau produit → ajouter sa ligne de prix (voir
+`supabase/migrations/2026-11-prix-catalogue.sql`).
+
+## Rétractation (« Renoncer au contrat ici »)
+
+Obligation en vigueur depuis le 19 juin 2026 pour la vente en ligne : lien
+« Renoncer au contrat ici » en pied de page (et dans les CGV), fenêtre en
+2 étapes (email + n° de commande, puis « Confirmer la rétractation »).
+
+La fonction `netlify/functions/withdrawal-request.js` envoie l'accusé de
+réception au client (email), alerte l'admin et enregistre la demande dans
+Supabase. À faire une fois : exécuter `supabase/migrations/withdrawal-requests.sql`.
+Lien direct possible : `/#renoncer-au-contrat`.
+
+Au paiement (panier et abonnement box), la case « J'accepte les CGV » doit
+être cochée pour afficher PayPal.
+
 ## Organisation des fichiers
 
 - Migrations Supabase: `supabase/migrations/`

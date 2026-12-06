@@ -1,6 +1,26 @@
 /* ── Commande modale + calcul ───────────────── */
 let hasAddedToCartThisModalOpen = false;
 
+/* Garde-fous prix : les montants viennent uniquement de Supabase.
+   Sans prix chargé, on bloque plutôt que de risquer une commande à 0 €. */
+const PRICES_UNAVAILABLE_MSG =
+  "Les prix n'ont pas pu être chargés. Réessayez dans un instant, ou écrivez-moi via le formulaire de contact.";
+
+function ensurePricingReady() {
+  if (typeof isPricingReady === "function" && isPricingReady()) return true;
+  showToast(PRICES_UNAVAILABLE_MSG);
+  return false;
+}
+
+function isLinePriced(line) {
+  if (!line) return false;
+  if (line.product === "gift-card") return true;
+  if (Object.prototype.hasOwnProperty.call(BOX_ONE_SHOT_EUR, line.product)) return isPrice(BOX_ONE_SHOT_EUR[line.product]);
+  if (Object.prototype.hasOwnProperty.call(ACCESSORY_PRODUCTS, line.product)) return isPrice(ACCESSORY_PRODUCTS[line.product].price);
+  if (line.format) return computeSubtotalArticles({ ...line, quantity: 1 }) != null;
+  return false;
+}
+
 function getOrderState() {
   const product = document.getElementById("order-product")?.value || "";
   const format = document.getElementById("order-format")?.value || "";
@@ -13,9 +33,12 @@ function getOrderState() {
   const photoLink = document.getElementById("order-photo-link")?.value.trim() || "";
   const commentaire = document.getElementById("order-commentaire")?.value.trim() || "";
   const quantity = Math.max(1, Number.parseInt(document.getElementById("order-qty")?.value || "1", 10) || 1);
+  const hoopRow = document.getElementById("order-row-hoop");
+  const hoop = hoopRow && !hoopRow.hidden ? document.getElementById("order-hoop")?.value || "" : "";
   return {
     product,
     format,
+    hoop,
     phrase,
     fourrure,
     bicolore,
@@ -30,14 +53,18 @@ function getOrderState() {
 
 function computeSubtotalArticles(state) {
   const base = PRODUCT_BASE_EUR[state.product]?.[state.format];
-  if (base == null) return null;
+  if (!isPrice(base)) return null;
   let unit = base;
   if (state.product === "chat") {
     if (state.bicolore) {
-      unit += state.format === "fini" ? OPTION_FEES.bicoloreFini : OPTION_FEES.bicoloreKit;
+      const fee = state.format === "fini" ? OPTION_FEES.bicoloreFini : OPTION_FEES.bicoloreKit;
+      if (!isPrice(fee)) return null;
+      unit += fee;
     }
     if (state.prenomAddon) {
-      unit += state.format === "fini" ? OPTION_FEES.prenomFini : OPTION_FEES.prenomKit;
+      const fee = state.format === "fini" ? OPTION_FEES.prenomFini : OPTION_FEES.prenomKit;
+      if (!isPrice(fee)) return null;
+      unit += fee;
     }
   }
   return Math.round(unit * state.quantity * 100) / 100;
@@ -46,7 +73,43 @@ function computeSubtotalArticles(state) {
 function computeTotalEur(state, shippingFee = SHIPPING_EUR) {
   const sub = computeSubtotalArticles(state);
   if (sub == null) return null;
-  return Math.round((sub + shippingFee) * 100) / 100;
+  const line = stateToCartLine(state);
+  const discount = line ? computeBundleDiscount([line]).amount : 0;
+  return Math.round((sub - discount + shippingFee) * 100) / 100;
+}
+
+/* ── Offres groupées (ex. 3 minis au choix pour un prix fixe) ──
+   Les articles d'un même groupe (catalog.js : bundle) sont regroupés par
+   paquets de `size` ; chaque paquet complet est facturé au prix de l'offre
+   (Supabase : bundle.<id>). Renvoie la remise totale et son détail. */
+function computeBundleDiscount(lines = orderCart) {
+  let total = 0;
+  const details = [];
+  Object.entries(typeof BUNDLES !== "undefined" ? BUNDLES : {}).forEach(([id, bundle]) => {
+    const offerPrice = BUNDLE_PRICES[id];
+    if (!isPrice(offerPrice) || !bundle.size) return;
+    const units = [];
+    (lines || []).forEach((line) => {
+      if (CATALOG_PRODUCTS[line?.product]?.bundle !== id) return;
+      const qty = Math.max(1, Number.parseInt(line.quantity || "1", 10) || 1);
+      const sub = computeLineSubtotal(line);
+      if (!sub) return;
+      for (let i = 0; i < qty; i += 1) units.push(sub / qty);
+    });
+    units.sort((a, b) => b - a);
+    const groups = Math.floor(units.length / bundle.size);
+    let amount = 0;
+    for (let g = 0; g < groups; g += 1) {
+      const groupSum = units.slice(g * bundle.size, (g + 1) * bundle.size).reduce((acc, u) => acc + u, 0);
+      amount += Math.max(0, groupSum - offerPrice);
+    }
+    amount = Math.round(amount * 100) / 100;
+    if (amount > 0) {
+      total += amount;
+      details.push({ id, label: bundle.label || "Offre", groups, amount });
+    }
+  });
+  return { amount: Math.round(total * 100) / 100, details };
 }
 
 function computeLineSubtotal(line) {
@@ -58,7 +121,7 @@ function computeLineSubtotal(line) {
   if (line.product && Object.prototype.hasOwnProperty.call(BOX_ONE_SHOT_EUR, line.product)) {
     return Math.round((BOX_ONE_SHOT_EUR[line.product] || 0) * 100) / 100;
   }
-  if (line.product === "oreilles-chat" || line.product === "stand-triangle") {
+  if (line.product && Object.prototype.hasOwnProperty.call(ACCESSORY_PRODUCTS, line.product)) {
     const unit = ACCESSORY_PRODUCTS[line.product]?.price || 0;
     const qty = Math.max(1, Number.parseInt(line.quantity || "1", 10) || 1);
     return Math.round(unit * qty * 100) / 100;
@@ -94,16 +157,16 @@ function validateOrder(state) {
     if (state.prenomAddon && !state.prenom) return false;
     return true;
   }
-  return false;
+  /* Autres motifs du catalogue : le format suffit (commentaire libre optionnel) */
+  return Boolean(PRODUCT_BASE_EUR[state.product]);
 }
 
 function updatePillPriceHints() {
   const fmt = document.getElementById("order-format")?.value;
   const preHint = document.getElementById("order-prenom-price-hint");
   if (preHint) {
-    if (fmt === "fini") preHint.textContent = `(+${OPTION_FEES.prenomFini} €)`;
-    else if (fmt === "kit") preHint.textContent = `(+${OPTION_FEES.prenomKit} €)`;
-    else preHint.textContent = "";
+    const fee = fmt === "fini" ? OPTION_FEES.prenomFini : fmt === "kit" ? OPTION_FEES.prenomKit : null;
+    preHint.textContent = isPrice(fee) ? ` (+${formatEuro(fee)})` : "";
   }
 }
 
@@ -141,7 +204,69 @@ function toggleChatFieldVisibility() {
   updatePillPriceHints();
 }
 
+/* Options venant du catalogue : formats proposés et couleurs de cercle */
+function syncCatalogOrderOptions(product) {
+  const catalogProduct = CATALOG_PRODUCTS[product];
+  const formats = catalogProduct?.formats || ["kit", "fini"];
+  document.querySelectorAll('input[name="order-format-pill"]').forEach((radio) => {
+    const allowed = formats.includes(radio.value);
+    radio.disabled = !allowed;
+    const label = document.querySelector(`label[for="${radio.id}"]`);
+    if (label) label.hidden = !allowed;
+    radio.hidden = !allowed;
+  });
+  const formatEl = document.getElementById("order-format");
+  if (formatEl && formats.length === 1 && formatEl.value !== formats[0]) {
+    formatEl.value = formats[0];
+    syncOrderFormatPills(formats[0]);
+  } else if (formatEl && formatEl.value && !formats.includes(formatEl.value)) {
+    formatEl.value = "";
+    syncOrderFormatPills("");
+  }
+
+  const hoopRow = document.getElementById("order-row-hoop");
+  const hoopSelect = document.getElementById("order-hoop");
+  let colors = catalogProduct?.hoopColors || null;
+  if (colors === "all") colors = typeof LPS_ACCESSORY_COLORS !== "undefined" ? LPS_ACCESSORY_COLORS : [];
+  if (hoopRow) hoopRow.hidden = !(Array.isArray(colors) && colors.length);
+  if (hoopSelect && Array.isArray(colors)) {
+    const signature = colors.join("|");
+    if (hoopSelect.dataset.signature !== signature) {
+      const previous = hoopSelect.value;
+      hoopSelect.innerHTML = colors.map((c) => `<option value="${c}">${c}</option>`).join("");
+      hoopSelect.dataset.signature = signature;
+      if (colors.includes(previous)) hoopSelect.value = previous;
+      /* Même sélecteur que les accessoires : pastilles de couleur */
+      const swatchBox = document.getElementById("order-hoop-swatches");
+      if (swatchBox) {
+        const tints = typeof LPS_COLOR_SWATCHES !== "undefined" ? LPS_COLOR_SWATCHES : {};
+        swatchBox.innerHTML = colors
+          .map(
+            (c, i) => `<input class="swatch-input" type="radio" name="order-hoop-swatch" id="order-hoop-${i}" value="${c}" />
+            <label class="swatch-label" for="order-hoop-${i}" title="${c}"><span class="swatch-dot" style="--swatch:${tints[c] || "#ccc"}" aria-hidden="true"></span><span class="sr-only">${c}</span></label>`
+          )
+          .join("");
+        swatchBox.querySelectorAll("input").forEach((input) => {
+          input.addEventListener("change", () => {
+            hoopSelect.value = input.value;
+            hoopSelect.dispatchEvent(new Event("change", { bubbles: true }));
+          });
+        });
+      }
+    }
+  }
+  if (hoopSelect) {
+    const current = hoopSelect.value;
+    document.querySelectorAll('input[name="order-hoop-swatch"]').forEach((input) => {
+      input.checked = input.value === current;
+    });
+    const label = document.getElementById("order-hoop-current");
+    if (label) label.textContent = current;
+  }
+}
+
 function syncOrderModalLayout() {
+  syncCatalogOrderOptions(document.getElementById("order-product")?.value || "");
   const product = document.getElementById("order-product")?.value || "";
   const format = document.getElementById("order-format")?.value || "";
   const hasProduct = Boolean(product);
@@ -190,6 +315,7 @@ function buildMailtoBody(state, total) {
     `Montant TTC (articles + port ${SHIPPING_EUR} €) : ${total != null ? `${total} €` : "(à confirmer)"}`,
     "",
   ];
+  if (state.hoop) lines.push(`Couleur du cercle : ${state.hoop}`);
   if (state.product === "petit" || state.product === "grand") {
     lines.push(`Phrase : ${state.phrase || "-"}`);
   }
@@ -213,6 +339,7 @@ function stateToCartLine(state) {
   return {
     product: state.product,
     format: state.format,
+    ...(state.hoop ? { hoop: state.hoop } : {}),
     phrase: state.phrase,
     fourrure: state.fourrure,
     bicolore: state.bicolore,
@@ -251,6 +378,8 @@ function lineDetail(line) {
     if (line.shippingCity) details.push(`Livraison: ${line.shippingPostal || ""} ${line.shippingCity}`.trim());
   }
   if (line.color) details.push(`Couleur: ${line.color}`);
+  if (line.size) details.push(`Taille: ${line.size}`);
+  if (line.hoop) details.push(`Cercle: ${line.hoop}`);
   if (line.product === "petit" || line.product === "grand") {
     if (line.phrase) details.push(`Phrase: ${line.phrase}`);
   }
@@ -376,7 +505,8 @@ async function saveSubscriptionRequestsFromPaidLines(lines) {
 function computeCartTotal(shippingFee = SHIPPING_EUR) {
   const subtotal = orderCart.reduce((sum, line) => sum + Math.round(computeLineSubtotal(line) * 100), 0) / 100;
   if (!orderCart.length) return null;
-  return Math.round((subtotal + shippingFee) * 100) / 100;
+  const discount = computeBundleDiscount(orderCart).amount;
+  return Math.round((subtotal - discount + shippingFee) * 100) / 100;
 }
 
 function computeCartSubtotal() {
@@ -470,7 +600,20 @@ function renderOrderCart() {
   });
 }
 
+function renderBundleDiscountLines() {
+  const { amount, details } = computeBundleDiscount(orderCart);
+  const text = details.map((d) => `${d.label}${d.groups > 1 ? ` ×${d.groups}` : ""} : −${formatEuro(d.amount)}`).join(" · ");
+  ["order-cart-discount", "checkout-summary-discount"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = !(amount > 0);
+    const span = el.querySelector("span");
+    if (span) span.textContent = text;
+  });
+}
+
 function updateCheckoutSummary(subtotal, shippingFee, total) {
+  renderBundleDiscountLines();
   const subEl = document.getElementById("checkout-summary-subtotal");
   const shipEl = document.getElementById("checkout-summary-shipping");
   const totalEl = document.getElementById("checkout-summary-total");
@@ -559,6 +702,20 @@ async function renderOrderPayPalIfPossible() {
   const hint = document.getElementById("order-paypal-hint");
   const wrap = document.getElementById("order-paypal-wrap");
 
+  const linesToPay = hasCart ? orderCart : [];
+  if (!isPricingReady() || linesToPay.some((line) => !isLinePriced(line))) {
+    if (hint) hint.textContent = PRICES_UNAVAILABLE_MSG;
+    return;
+  }
+  /* Acceptation des CGV (dont le droit de rétractation) avant d'afficher le paiement */
+  const cgv = document.getElementById("checkout-cgv");
+  if (cgv && !cgv.checked) {
+    if (wrap) wrap.hidden = true;
+    if (hint) hint.textContent = "Cochez la case des conditions générales de vente pour afficher le paiement.";
+    return;
+  }
+  if (wrap) wrap.hidden = false;
+
   if (!PAYPAL_CLIENT_ID && typeof window.getPayPalClientId === "function") {
     PAYPAL_CLIENT_ID = window.getPayPalClientId();
   }
@@ -584,6 +741,7 @@ async function renderOrderPayPalIfPossible() {
     const lines = hasCart ? orderCart : [stateToCartLine(state)].filter(Boolean);
     const subArticles = lines.reduce((sum, line) => sum + Math.round(computeLineSubtotal(line) * 100), 0) / 100;
     const subStr = subArticles.toFixed(2);
+    const bundleDiscount = computeBundleDiscount(lines).amount;
     const nameLine = hasCart ? "LPS — Panier multi-produits" : buildPayPalDescription(state);
     const paypalItems = lines.map((line) => ({
       name: lineLabel(line).slice(0, 127),
@@ -616,10 +774,11 @@ async function renderOrderPayPalIfPossible() {
             {
               amount: {
                 currency_code: "EUR",
-                value: freshTotal.toFixed(2),
+                value: (Math.round((subArticles - bundleDiscount + freshShippingFee) * 100) / 100).toFixed(2),
                 breakdown: {
                   item_total: { currency_code: "EUR", value: subStr },
                   shipping: { currency_code: "EUR", value: freshShippingFee.toFixed(2) },
+                  ...(bundleDiscount > 0 ? { discount: { currency_code: "EUR", value: bundleDiscount.toFixed(2) } } : {}),
                 },
               },
               items: [...paypalItems],
@@ -780,6 +939,7 @@ function syncOrderFormatPills(formatValue) {
 function openOrderModal(presetProduct, presetFormat) {
   const modal = document.getElementById("order-modal");
   if (!modal) return;
+  if (!ensurePricingReady()) return;
   const productEl = document.getElementById("order-product");
   const formatEl = document.getElementById("order-format");
   const rowProduct = document.getElementById("order-row-product");
@@ -797,6 +957,8 @@ function openOrderModal(presetProduct, presetFormat) {
   });
   const fur = document.getElementById("order-fourrure");
   if (fur) fur.value = "";
+  const hoopSelect = document.getElementById("order-hoop");
+  if (hoopSelect) hoopSelect.selectedIndex = 0;
   const qty = document.getElementById("order-qty");
   if (qty) qty.value = "1";
   document.getElementById("order-prenom-addon-no")?.click();
@@ -824,7 +986,7 @@ function closeOrderModal() {
 }
 
 function bindOrderInputsForSummary() {
-  ["order-product", "order-format", "order-phrase", "order-fourrure", "order-bicolore-detail", "order-prenom", "order-photo-link", "order-commentaire", "order-qty"].forEach((id) => {
+  ["order-product", "order-format", "order-hoop", "order-phrase", "order-fourrure", "order-bicolore-detail", "order-prenom", "order-photo-link", "order-commentaire", "order-qty"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", updateOrderSummary);
     document.getElementById(id)?.addEventListener("change", updateOrderSummary);
   });

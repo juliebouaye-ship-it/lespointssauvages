@@ -10,7 +10,7 @@
     <title>Les Points Rebelles | Broderie faite main aux Sorinières</title>
     <meta
       name="description"
-      content="Box broderie à l’abonnement ou en coffret trois mois — même prix par box, rythme au choix. Kits DIY et broderies personnalisables, faits main en France."
+      content="Broderies et kits DIY faits main aux Sorinières, et accessoires en PLA imprimés à l’atelier."
     />
     <link rel="canonical" href="https://lespointsrebelles.netlify.app/" />
     <meta property="og:site_name" content="Les Points Rebelles" />
@@ -50,7 +50,8 @@
       }
     </script>
   </head>
-  <body>
+  <!-- Box en pause : retirer la classe « box-paused » pour la réactiver (index.html et stand.html) -->
+  <body class="box-paused">
     <a class="skip-link" href="#main-content">Aller au contenu principal</a>
 
     <!-- ── HEADER ── -->
@@ -62,7 +63,7 @@
         </a>
         <nav aria-label="Navigation principale">
           <ul class="nav-links" role="list">
-            <li><a href="#produits">Produits</a></li>
+            <li><a href="#produits">Boutique</a></li>
             <li><a href="#abonnement">La box</a></li>
             <li>
               <button type="button" class="nav-link-btn js-open-gift-card" id="open-gift-card-modal">🎁 Carte cadeau</button>
@@ -93,12 +94,13 @@
             <p class="badge hero-badge-inline">✦ Fait main en France ✦</p>
           </div>
           <p class="hero-text reveal">
-            Bienvenue sur mon site ! Ici, on brode 100% artisanal pour tous les goûts : <strong>kits DIY</strong> ou broderies finies.
-            Et pour les passionné·es de broderie, la <strong>box broderie</strong> est là pour vous accompagner.
+            Bienvenue dans mon atelier ! Ici, tout est dessiné et brodé à la main, en <strong>kit DIY</strong> à broder soi-même
+            ou en broderie finie, prête à offrir.<span data-box-active> Et pour toujours avoir un projet en cours, il y a la <strong>box</strong>.</span>
           </p>
           <div class="hero-actions reveal">
-            <a class="btn btn-primary" href="#abonnement">Découvrir la box</a>
-            <a class="btn btn-ghost" href="#produits">Les collections</a>
+            <a class="btn btn-primary" href="#abonnement" data-box-active>Découvrir la box</a>
+            <a class="btn btn-ghost" href="#produits" data-box-active>Les collections</a>
+            <a class="btn btn-primary" href="#produits" data-box-paused>Découvrir la boutique</a>
             <button type="button" class="btn btn-outline js-open-gift-card">🎁 Carte cadeau</button>
           </div>
           <p class="trust-inline reveal">
@@ -107,7 +109,7 @@
         </div>
         <div class="hero-split-photo reveal">
           <div class="oval-frame">
-            <img class="oval-photo" src="./images/hero-photo.jpg" alt="Broderie de la box du mois : silhouette en robe au vent, chapeau et cheveux dorés" width="662" height="1000" loading="eager" decoding="async" fetchpriority="high" />
+            <img class="oval-photo" src="./images/hero-photo.jpg" alt="Broderie « la fille aux cheveux » : silhouette en robe au vent, chapeau et cheveux dorés" width="662" height="1000" loading="eager" decoding="async" fetchpriority="high" />
             <img class="bramble-overlay" src="./images/bramble-frame.svg" alt="" aria-hidden="true" width="258" height="400" />
           </div>
         </div>
@@ -117,20 +119,24 @@
         <div class="rose-divider reveal" aria-hidden="true"></div>
         <div class="section-box-inner reveal">
           <div class="section-header section-header--box">
-            <div class="section-header-row">
-              <h2 id="abo-title">La box</h2>
-              <button type="button" class="btn btn-ghost btn-sm" id="open-subscription-manage-top">Gérer mon abonnement</button>
-            </div>
-            <p class="section-sub section-sub--tight">
+            <h2 id="abo-title">La box</h2>
+            <p class="section-sub section-sub--tight" data-box-active>
 				Un nouveau motif chaque mois ou un mois sur deux, les accessoires inclus, livré chez vous (livraison incluse).
 				Pour les addict·es qui veulent toujours un projet en cours.
             </p>
           </div>
 
-          <div class="cards pricing pricing--two" role="list">
+          <div class="box-layout">
+          <div class="card box-pause-card" data-box-paused>
+            <div class="card-tag card-tag--special">En pause</div>
+            <p class="box-pause-title">La box fait une pause</p>
+            <p>Je prends le temps de préparer de nouveaux motifs. Laissez-moi votre email pour être prévenu·e de son retour.</p>
+            <button type="button" class="btn btn-primary" data-open-custom-request data-custom-request-title="Être prévenu·e du retour de la box" data-custom-request-prefill="Bonjour, j'aimerais être prévenu·e quand la box reviendra.">Être prévenu·e de son retour</button>
+          </div>
+          <div class="cards pricing pricing--two" role="list" data-box-active>
             <article class="card pricing-card reveal" role="listitem" id="box">
               <div class="card-tag">Abonnement</div>
-              <div class="price" id="box-price-monthly">19,50 <sup>€</sup><span class="price-period"> / box</span></div>
+              <div class="price" id="box-price-monthly">… <sup>€</sup><span class="price-period"> / box</span></div>
               <p class="price-detail" id="box-price-monthly-detail">Livraison incluse</p>
               <ul class="price-features" aria-label="Inclus dans l'abonnement box">
                 <li>Chacun son rythme : chaque mois ou tous les deux mois</li>
@@ -143,8 +149,8 @@
 
             <article class="card pricing-card pricing-card--featured reveal" role="listitem">
               <div class="card-tag card-tag--featured">Le plus populaire — 3 mois</div>
-              <div class="price" id="box-price-3mois">49,50 <sup>€</sup></div>
-              <p class="price-detail" id="box-price-3mois-detail">16,50€ / box (livraison incluse)</p>
+              <div class="price" id="box-price-3mois">… <sup>€</sup></div>
+              <p class="price-detail" id="box-price-3mois-detail">Livraison incluse</p>
               <ul class="price-features" aria-label="Inclus dans l'offre cadeau 3 mois">
                 <li>3 kits complets, un par mois</li>
                 <li>Un seul paiement sans renouvellement</li>
@@ -155,7 +161,8 @@
             </article>
           </div>
 
-          <aside class="box-motifs-preview reveal" id="box-motifs-preview" hidden>
+          <aside class="box-side reveal" aria-label="Infos box">
+          <div class="box-motifs-preview" id="box-motifs-preview" hidden>
             <p class="box-motifs-preview-lead muted">
               Vous souhaitez savoir ce qui vous attend ?
               <button
@@ -163,15 +170,48 @@
                 class="btn-text-link-inline"
                 id="box-motifs-preview-btn"
                 data-open-gallery
-                data-gallery-title-from-caption
+                data-gallery-title="Exemples de box"
                 data-gallery-images=""
                 data-gallery-alts=""
                 data-gallery-rotations=""
               >
-                Voir les photos des autres box
+                Voir des exemples de box
               </button>
             </p>
+          </div>
+
+          <div class="box-faq" data-box-active>
+            <h3 class="box-faq-title">Questions sur la box</h3>
+            <div class="box-faq-body">
+              <details class="faq-item">
+                <summary>Que contient une box ?</summary>
+                <p>Un nouveau motif à broder avec tout le matériel : fils, tambour, aiguille et notice. Il ne vous reste plus qu'à vous installer. La livraison est comprise.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Quand vais-je recevoir ma box ?</summary>
+                <p>Les box partent entre le 1er et le 5 de chaque mois, pour arriver avant le 10. Pour votre première box : commande jusqu'au 15, elle part dans la semaine ; après le 15, elle part avec l'envoi du début du mois suivant.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Abonnement ou coffret 3 mois : quelle différence ?</summary>
+                <p><strong>L'abonnement</strong> : une box chaque mois ou tous les deux mois, à votre rythme, sans engagement. <strong>Le coffret 3 mois</strong> : trois box, une par mois, en un seul paiement et sans renouvellement. C'est un peu moins cher par box, et idéal à offrir.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Comment mettre en pause ou annuler mon abonnement ?</summary>
+                <p>À tout moment et sans frais, avec le bouton « Gérer mon abonnement » : choisissez « Mettre en pause » ou « Annuler mon abonnement ». Aucun nouveau prélèvement n'est fait ensuite, et une box déjà payée vous est quand même envoyée.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Puis-je offrir une box ?</summary>
+                <p>Oui ! Choisissez « Offrir » au moment de commander et indiquez le nom de la personne. Le coffret 3 mois est fait pour ça : un seul paiement, pas de renouvellement. Vous pouvez aussi offrir une <button type="button" class="btn-text-link-inline js-open-gift-card">carte cadeau</button>.</p>
+              </details>
+            </div>
+          </div>
+
+          <div class="box-manage" data-box-active>
+            <p class="box-manage-text">Déjà abonné·e ?</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="open-subscription-manage-top">Gérer mon abonnement</button>
+          </div>
           </aside>
+          </div>
         </div>
       </section>
 
@@ -179,186 +219,13 @@
       <section id="produits" class="section container" aria-labelledby="produits-title">
         <div class="rose-divider reveal" aria-hidden="true"></div>
         <div class="section-header reveal">
-          <h2 id="produits-title">Tous les produits</h2>
+          <h2 id="produits-title">La boutique</h2>
           <p class="section-sub">
             Une idée en tête ? <button type="button" class="btn-text-link-inline" id="open-custom-request-modal">Demander un motif personnalisé</button>
           </p>
         </div>
-        <h3 class="product-group-title reveal">Mes broderies</h3>
-        <div class="cards cards-3" role="list">
-          <article class="card reveal" role="listitem">
-            <div class="card-tag"><span aria-hidden="true">⭐</span> Bestseller</div>
-            <div class="card-thumb-wrap">
-              <img class="card-thumb" src="./images/embroidery-petit-mot.jpg" alt="Broderie petit mot" loading="lazy" decoding="async" />
-              <button
-                type="button"
-                class="card-photo-btn"
-                data-open-gallery
-                data-gallery-title="Petit mot"
-                data-gallery-images="./images/embroidery-petit-mot.jpg|./images/produit-02.jpg|./images/produit-03.jpg"
-                data-gallery-alts="Petit mot|Produit 02 (kit)|Produit 03"
-                data-gallery-rotations="0|90|90"
-              >
-                🖼️ Voir les photos
-              </button>
-            </div>
-            <h3>Petit mot</h3>
-            <p class="product-desc">Un classique plein de caractère. Petit format, grand impact. Disponible en kit DIY ou en broderie finie.</p>
-            <p class="meta" id="price-petit">À partir de : 10,00 €</p>
-            <p class="micro-info">Diamètre : 10 cm · Expédition estimée : kit 48 h ouvrées · broderie finie 5 à 8 jours.</p>
-            <div class="format-toggle" role="group" aria-label="Choisir le format pour Petit mot">
-              <button type="button" class="btn btn-primary" data-open-order="petit" data-order-format="kit"><span class="btn-icon" aria-hidden="true">🧵</span> Kit DIY</button>
-              <button type="button" class="btn btn-outline" data-open-order="petit" data-order-format="fini"><span class="btn-icon" aria-hidden="true">🖼️</span> Broderie finie</button>
-            </div>
-          </article>
-
-          <article class="card reveal" role="listitem">
-            <div class="card-tag"><span aria-hidden="true">🔥</span> Coup de gueule</div>
-            <div class="card-thumb-wrap">
-              <img class="card-thumb" src="./images/embroidery-grand-mot.jpg" alt="Broderie grand mot" loading="lazy" decoding="async" />
-              <button
-                type="button"
-                class="card-photo-btn"
-                data-open-gallery
-                data-gallery-title="Grand mot"
-                data-gallery-images="./images/embroidery-grand-mot.jpg|./images/grand-mot-fleur-01.jpg"
-                data-gallery-alts="Grand mot|Grand mot fleur 01"
-                data-gallery-rotations="0|90"
-              >
-                🖼️ Voir les photos
-              </button>
-            </div>
-            <h3>Grand mot</h3>
-            <p class="product-desc">Pour les phrases qui piquent juste comme il faut. Format plus grand, même énergie.</p>
-            <p class="meta" id="price-grand">À partir de : 20,00 €</p>
-            <p class="micro-info">Diamètre : 16 cm · Expédition estimée : kit 48 h ouvrées · broderie finie 5 à 8 jours.</p>
-            <div class="format-toggle" role="group" aria-label="Choisir le format pour Grand mot">
-              <button type="button" class="btn btn-primary" data-open-order="grand" data-order-format="kit"><span class="btn-icon" aria-hidden="true">🧵</span> Kit DIY</button>
-              <button type="button" class="btn btn-outline" data-open-order="grand" data-order-format="fini"><span class="btn-icon" aria-hidden="true">🖼️</span> Broderie finie</button>
-            </div>
-          </article>
-
-          <article class="card reveal" role="listitem">
-            <div class="card-tag card-tag--special"><span aria-hidden="true">🎨</span> Personnalisable</div>
-            <div class="card-thumb-wrap">
-              <img class="card-thumb" src="./images/embroidery-petit-chat.jpg" alt="Broderie petit chat personnalisable" loading="lazy" decoding="async" />
-              <button
-                type="button"
-                class="card-photo-btn"
-                data-open-gallery
-                data-gallery-title="Petit chat qui dort"
-                data-gallery-images="./images/embroidery-petit-chat.jpg|./images/accessoire-stand-triangle.jpg|./images/accessoire-oreilles-chat.jpg"
-                data-gallery-alts="Petit chat qui dort|Accessoire stand triangle|Accessoire oreilles chat"
-                data-gallery-rotations="0|90|90"
-              >
-                🖼️ Voir les photos
-              </button>
-            </div>
-            <h3>Petit chat qui dort</h3>
-            <p class="product-desc">Votre chat, votre style : prénom et couleurs de fourrure personnalisables.</p>
-            <p class="meta" id="price-chat">À partir de : 14,00 €</p>
-            <p class="micro-info">Diamètre : 14 cm · Expédition estimée : kit 3 à 5 jours · broderie finie 7 à 12 jours.</p>
-            <div class="format-toggle" role="group" aria-label="Choisir le format pour Petit chat qui dort">
-              <button type="button" class="btn btn-primary" data-open-order="chat" data-order-format="kit"><span class="btn-icon" aria-hidden="true">🧵</span> Kit DIY</button>
-              <button type="button" class="btn btn-outline" data-open-order="chat" data-order-format="fini"><span class="btn-icon" aria-hidden="true">🖼️</span> Broderie finie</button>
-            </div>
-          </article>
-        </div>
-        <p class="accessory-note reveal">
-          Les kits DIY incluent une fiche tuto, le tissu imprimé avec le motif, le cercle à broder, assez de fil et une aiguille.
-        </p>
-
-        <h3 class="product-group-title reveal">Mes accessoires PLA biosourcés</h3>
-        <div class="cards cards-3" role="list">
-          <article class="card reveal" role="listitem">
-            <h3><span aria-hidden="true">🐾</span> Cercle à broder oreilles de chat</h3>
-            <div class="accessory-meta-row">
-              <p class="meta" id="accessory-price-oreilles">5,00 € · PLA biosourcé</p>
-              <button
-                class="accessory-photo-link"
-                type="button"
-                data-open-gallery
-                data-gallery-title="Cercle oreilles de chat"
-                data-gallery-images="./images/accessoire-oreilles-detail.jpg|./images/chat-cercle-noir.jpg"
-                data-gallery-alts="Accessoire oreilles detail|Chat cercle noir"
-                data-gallery-rotations="90|90"
-              >
-                🖼️ Voir les photos
-              </button>
-            </div>
-            <p>Disponible en noir ou en blanc.</p>
-            <p class="micro-info">Expédition estimée : 48 h ouvrées.</p>
-            <div class="accessory-controls">
-              <div class="accessory-inline-row">
-                <div class="pill-toggle" role="radiogroup" aria-label="Couleur cercle oreilles de chat">
-                  <input class="pill-toggle-input" type="radio" name="accessory-color-oreilles-chat" id="accessory-oreilles-noir" value="Noir" checked />
-                  <label class="pill-toggle-label" for="accessory-oreilles-noir">Noir</label>
-                  <input class="pill-toggle-input" type="radio" name="accessory-color-oreilles-chat" id="accessory-oreilles-blanc" value="Blanc" />
-                  <label class="pill-toggle-label" for="accessory-oreilles-blanc">Blanc</label>
-                </div>
-                <div class="qty-stepper">
-                  <button type="button" class="qty-step-btn" data-qty-step="-1" aria-label="Diminuer la quantité">-</button>
-                  <input id="accessory-qty-oreilles" class="accessory-qty" type="number" min="1" value="1" />
-                  <button type="button" class="qty-step-btn" data-qty-step="1" aria-label="Augmenter la quantité">+</button>
-                </div>
-              </div>
-              <div class="accessory-inline-actions">
-                <button class="btn btn-outline" type="button" data-add-accessory-card="oreilles-chat">Ajouter au panier</button>
-              </div>
-            </div>
-          </article>
-
-          <article class="card reveal" role="listitem">
-            <h3><span aria-hidden="true">🔺</span> Stand triangle pour poser les broderies</h3>
-            <div class="accessory-meta-row">
-              <p class="meta" id="accessory-price-stand">3,00 € · PLA biosourcé</p>
-              <button
-                class="accessory-photo-link"
-                type="button"
-                data-open-gallery
-                data-gallery-title="Stand triangle"
-                data-gallery-images="./images/stand-devant.jpg|./images/stand-derriere.jpg"
-                data-gallery-alts="Stand triangle devant|Stand triangle derriere"
-                data-gallery-rotations="0|0"
-              >
-                🖼️ Voir les photos
-              </button>
-            </div>
-            <p>Support discret pour exposer vos broderies debout.</p>
-            <p class="micro-info">Expédition estimée : 48 h ouvrées.</p>
-            <div class="accessory-controls">
-              <div class="accessory-inline-row">
-                <div class="pill-toggle" role="radiogroup" aria-label="Couleur stand triangle">
-                  <input class="pill-toggle-input" type="radio" name="accessory-color-stand-triangle" id="accessory-stand-noir" value="Noir" checked />
-                  <label class="pill-toggle-label" for="accessory-stand-noir">Noir</label>
-                  <input class="pill-toggle-input" type="radio" name="accessory-color-stand-triangle" id="accessory-stand-blanc" value="Blanc" />
-                  <label class="pill-toggle-label" for="accessory-stand-blanc">Blanc</label>
-                </div>
-                <div class="qty-stepper">
-                  <button type="button" class="qty-step-btn" data-qty-step="-1" aria-label="Diminuer la quantité">-</button>
-                  <input id="accessory-qty-stand" class="accessory-qty" type="number" min="1" value="1" />
-                  <button type="button" class="qty-step-btn" data-qty-step="1" aria-label="Augmenter la quantité">+</button>
-                </div>
-              </div>
-              <div class="accessory-inline-actions">
-                <button class="btn btn-outline" type="button" data-add-accessory-card="stand-triangle">Ajouter au panier</button>
-              </div>
-            </div>
-          </article>
-
-          <div class="accessory-note reveal">
-            <h3>Imprimés localement en PLA biosourcé</h3>
-            <p>
-              Le PLA est un plastique d'origine végétale (souvent à base d'amidon de maïs), plus léger côté impact.
-              Chaque accessoire est imprimé en local pour garder une production artisanale.
-            </p>
-            <p>
-              <strong>Durabilité :</strong> usage normal, solide pour l'exposition.
-              <strong>Chaleur :</strong> éviter les fortes températures prolongées (voiture en plein soleil).
-              <strong>Entretien :</strong> chiffon doux sec ou légèrement humide, sans solvants.
-            </p>
-          </div>
-        </div>
+        <!-- Collections et produits : générés depuis components/catalog.js -->
+        <div id="boutique-collections" class="boutique-collections"></div>
 
         <p class="gift-card-inline-hint reveal" role="note">
           <span aria-hidden="true">🎁</span> Pensez à la carte cadeau !
@@ -403,7 +270,7 @@
                 <li class="reassurance-item">
                   <span class="re-icon" aria-hidden="true">📦</span>
                   <strong>Livraison soignée</strong>
-                  <p>Expédition des kits sous 48 h ouvrées. Emballage soigné pour que votre rage ou votre amour félin arrive intact.</p>
+                  <p>Expédition des kits sous 48 h ouvrées. Emballage soigné pour que votre broderie arrive intacte.</p>
                 </li>
                 <li class="reassurance-item">
                   <span class="re-icon" aria-hidden="true">🔒</span>
@@ -447,42 +314,40 @@
 
           <div class="faq-panel reveal" aria-label="Questions fréquentes">
             <h3>Questions fréquentes</h3>
+
+            <h4 class="faq-group-title">Commande et livraison</h4>
             <details class="faq-item">
-              <summary>Quel est le délai de réception pour une broderie finie ?</summary>
-              <p>En général entre 5 et 12 jours selon le modèle et le niveau de personnalisation (préparation + expédition).</p>
+              <summary>Quel délai pour recevoir ma commande ?</summary>
+              <p>Le délai est indiqué sur chaque produit : en général 48 h ouvrées pour les kits et les accessoires, et 5 à 12 jours pour une broderie finie, selon le modèle et la personnalisation.</p>
             </details>
             <details class="faq-item">
-              <summary>Combien de temps faut-il pour broder soi-même un kit ?</summary>
-              <p>Selon votre rythme : comptez souvent 2 à 6 heures pour un petit motif et davantage pour un grand modèle.</p>
-            </details>
-            <details class="faq-item">
-              <summary>Les frais de livraison sont-ils toujours de 3,50 € ?</summary>
-              <p>Expédition : tarif unique à 3,50 €. Retrait à l'atelier (Les Sorinières) : gratuit.</p>
-            </details>
-            <details class="faq-item">
-              <summary>Puis-je retirer ma commande à l'atelier ?</summary>
-              <p>Oui. Sélectionnez "Retrait à l'atelier" au paiement : les frais passent à 0€. Horaires : du lundi au vendredi, 17h-19h (Les Sorinières). Un email est envoyé pour confirmer les détails de remise.</p>
-            </details>
-            <details class="faq-item">
-              <summary>Comment envoyer la photo de mon chat ?</summary>
-              <p>Ajoutez un lien public dans la commande, ou envoyez la photo directement par email après achat.</p>
+              <summary>Combien coûte la livraison ? Puis-je retirer ma commande à l'atelier ?</summary>
+              <p>Expédition : tarif unique à <span data-price-shipping>…</span>. Retrait à l'atelier (Les Sorinières) : gratuit, du lundi au vendredi de 17 h à 19 h. Choisissez « Retrait à l'atelier » au paiement, je vous confirme les détails par email.</p>
             </details>
             <details class="faq-item">
               <summary>Puis-je modifier ma commande après paiement ?</summary>
               <p>Oui, sous 24 h par email. Après ce délai, je lance la préparation.</p>
             </details>
             <details class="faq-item">
-              <summary>Le paiement PayPal exige-t-il un compte ?</summary>
-              <p>Pas forcément : PayPal propose souvent le paiement par carte sans créer de compte.</p>
+              <summary>Faut-il un compte PayPal pour payer ?</summary>
+              <p>Pas forcément : PayPal propose souvent le paiement par carte sans créer de compte. Vous recevez ensuite un reçu par email : pensez à vérifier vos spams, et sans nouvelles sous 5 minutes, écrivez-moi.</p>
+            </details>
+
+            <h4 class="faq-group-title">Broderie</h4>
+            <details class="faq-item">
+              <summary>Combien de temps faut-il pour broder soi-même un kit ?</summary>
+              <p>Selon votre rythme : comptez souvent 2 à 6 heures pour un petit motif et davantage pour un grand modèle.</p>
             </details>
             <details class="faq-item">
-              <summary>Je n'ai pas reçu mon reçu PayPal, que faire ?</summary>
-              <p>Vérifiez vos spams. Si rien sous 5 minutes, écrivez-moi et je vous renvoie une confirmation.</p>
+              <summary>Comment envoyer la photo de mon chat ?</summary>
+              <p>Ajoutez un lien public dans la commande, ou envoyez la photo directement par email après achat.</p>
             </details>
-            <div class="policy-strip">
-              <p><strong>Expédition :</strong> 3,50 € · <strong>Retrait atelier :</strong> gratuit (Les Sorinières).</p>
-              <p><strong>Modifications :</strong> possible sous 24 h après commande par email.</p>
-            </div>
+
+            <h4 class="faq-group-title">Accessoires</h4>
+            <details class="faq-item">
+              <summary>Les accessoires sont-ils en stock ?</summary>
+              <p>Je garde un petit stock des modèles les plus demandés, et j'imprime les autres couleurs et tailles à la demande, à l'atelier. L'expédition reste estimée à 48 h ouvrées. Matière, entretien, écologie : tout est sur la page <a href="./pla.html">Le PLA, c'est quoi ?</a></p>
+            </details>
           </div>
         </div>
       </section>
@@ -513,6 +378,8 @@
           <span class="footer-sitemap-sep" aria-hidden="true">·</span>
           <button type="button" class="footer-sitemap-link js-open-gift-card">Carte cadeau</button>
           <span class="footer-sitemap-sep" aria-hidden="true">·</span>
+          <a href="./pla.html">Le PLA</a>
+          <span class="footer-sitemap-sep" aria-hidden="true">·</span>
           <a href="#a-propos">À propos</a>
           <span class="footer-sitemap-sep" aria-hidden="true">·</span>
           <a href="#contact">Contact &amp; FAQ</a>
@@ -523,6 +390,8 @@
             <button class="legal-link" id="open-legal-modal" type="button">Mentions légales &amp; CGV</button>
             <span aria-hidden="true"> · </span>
             <button class="legal-link" id="open-privacy-modal" type="button">Confidentialité</button>
+            <span aria-hidden="true"> · </span>
+            <button class="legal-link js-open-withdrawal" type="button">Renoncer au contrat ici</button>
           </small>
         </p>
       </div>
@@ -544,7 +413,9 @@
       (Doc : https://docs.netlify.com/build/post-processing/snippet-injection/ )
     -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="./components/catalog.js" defer></script>
     <script src="./components/config.js" defer></script>
+    <script src="./components/catalog-render.js" defer></script>
     <script src="./components/box-gallery.js" defer></script>
     <script src="./components/ui-common.js" defer></script>
     <script src="./components/order-flow.js" defer></script>

@@ -48,6 +48,12 @@ const LPS_MODALS_HTML = `
             </div>
           </div>
 
+          <div class="form-row order-modal-section" id="order-row-hoop" hidden>
+            <span class="order-pill-label">Couleur du cercle : <strong id="order-hoop-current"></strong></span>
+            <div class="swatch-group" id="order-hoop-swatches" role="radiogroup" aria-label="Couleur du cercle"></div>
+            <select id="order-hoop" name="order-hoop" class="sr-only" aria-hidden="true" tabindex="-1"></select>
+          </div>
+
           <div id="order-fields-mot" class="order-modal-section order-fields-group" hidden>
             <p class="order-modal-kicker">Personnalisation</p>
             <p class="order-step-hint" id="order-mot-hint" hidden>Choisissez d’abord un format, puis indiquez votre phrase.</p>
@@ -96,7 +102,7 @@ const LPS_MODALS_HTML = `
                     <input class="pill-toggle-input" type="radio" name="order-prenom-addon" id="order-prenom-addon-no" value="0" checked />
                     <label class="pill-toggle-label" for="order-prenom-addon-no">Non</label>
                     <input class="pill-toggle-input" type="radio" name="order-prenom-addon" id="order-prenom-addon-yes" value="1" />
-                    <label class="pill-toggle-label" for="order-prenom-addon-yes">Oui<span class="label-hint" id="order-prenom-price-hint"> (+3 €)</span></label>
+                    <label class="pill-toggle-label" for="order-prenom-addon-yes">Oui<span class="label-hint" id="order-prenom-price-hint"></span></label>
                   </div>
                   <div class="form-row order-prenom-inline" id="order-row-prenom" hidden aria-label="Prénom">
                     <input id="order-prenom" type="text" placeholder="Ex. Miso, Noisette…" autocomplete="off" />
@@ -143,6 +149,7 @@ const LPS_MODALS_HTML = `
         <p class="form-note" id="drawer-promo-feedback"></p>
       </div>
       <p class="order-cart-subtotal"><strong>Sous-total : <span id="order-cart-subtotal">0,00 €</span></strong></p>
+      <p class="order-cart-discount" id="order-cart-discount" hidden>🎁 <span></span></p>
       <div class="order-cart-delivery" id="order-cart-delivery">
         <p class="order-cart-delivery-label">Mode de remise</p>
         <div class="pill-toggle pill-toggle--compact pill-toggle--fit" role="radiogroup" aria-label="Mode de remise panier">
@@ -218,6 +225,7 @@ const LPS_MODALS_HTML = `
         <div class="order-pay-primary">
           <div class="order-summary" id="checkout-summary-box">
             <p><strong>Sous-total articles :</strong> <span id="checkout-summary-subtotal">0,00 €</span></p>
+            <p class="order-cart-discount" id="checkout-summary-discount" hidden>🎁 <span></span></p>
             <p><strong>Livraison :</strong> <span id="checkout-summary-shipping">0,00 €</span></p>
             <p><strong>Total :</strong> <span id="checkout-summary-total">0,00 €</span></p>
           </div>
@@ -230,6 +238,10 @@ const LPS_MODALS_HTML = `
             </div>
             <p class="form-note" id="promo-feedback"></p>
           </div>
+          <label class="cgv-consent">
+            <input type="checkbox" id="checkout-cgv" />
+            <span>J'ai lu et j'accepte les <button type="button" class="legal-inline-link js-open-legal">conditions générales de vente</button>, dont le droit de rétractation.</span>
+          </label>
           <div id="order-paypal-wrap" class="order-paypal-wrap" hidden>
             <p class="helper order-paypal-label">Payer avec PayPal</p>
             <div id="order-paypal-container" class="order-paypal-container"></div>
@@ -240,6 +252,56 @@ const LPS_MODALS_HTML = `
               Un souci avec PayPal ? Envoyer la commande par email
             </button>
           </p>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="withdrawal-modal" aria-hidden="true">
+      <section class="legal-modal withdrawal-modal" role="dialog" aria-modal="true" aria-labelledby="withdrawal-modal-title">
+        <button type="button" class="modal-close" id="close-withdrawal-modal" aria-label="Fermer">×</button>
+        <h2 id="withdrawal-modal-title">Renoncer au contrat</h2>
+
+        <form id="withdrawal-form" class="order-form" novalidate>
+          <p class="helper">Vous avez 14 jours après réception pour changer d’avis (hors produits personnalisés). Deux infos suffisent :</p>
+          <div class="form-row">
+            <label for="withdrawal-email">Email utilisé pour la commande <span class="required" aria-hidden="true">*</span></label>
+            <input id="withdrawal-email" type="email" required autocomplete="email" placeholder="vous@email.com" />
+          </div>
+          <div class="form-row">
+            <label for="withdrawal-order">Numéro de commande <span class="required" aria-hidden="true">*</span></label>
+            <input id="withdrawal-order" type="text" required placeholder="Sur votre reçu PayPal, ou date de la commande" />
+          </div>
+          <details class="withdrawal-more">
+            <summary>Seulement certains articles ?</summary>
+            <div class="form-row">
+              <label for="withdrawal-details" class="sr-only">Articles concernés</label>
+              <textarea id="withdrawal-details" rows="2" placeholder="Ex. : seulement le cercle rouge"></textarea>
+            </div>
+          </details>
+          <div class="hp-field" aria-hidden="true">
+            <label for="withdrawal-website">Ne pas remplir</label>
+            <input id="withdrawal-website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+          <button type="submit" class="btn btn-primary">Continuer</button>
+        </form>
+
+        <div id="withdrawal-confirm" hidden>
+          <p>Vous renoncez à :</p>
+          <div class="order-summary">
+            <p><strong>Commande :</strong> <span id="withdrawal-recap-order"></span></p>
+            <p><strong>Articles :</strong> <span id="withdrawal-recap-details"></span></p>
+            <p><strong>Accusé de réception envoyé à :</strong> <span id="withdrawal-recap-email"></span></p>
+          </div>
+          <div class="order-cart-actions">
+            <button type="button" class="btn btn-primary" id="withdrawal-confirm-btn">Confirmer la rétractation</button>
+            <button type="button" class="btn btn-ghost" id="withdrawal-back-btn">Modifier</button>
+          </div>
+          <p class="form-note" id="withdrawal-feedback" role="status"></p>
+        </div>
+
+        <div id="withdrawal-done" hidden>
+          <p><strong>C’est enregistré.</strong></p>
+          <p id="withdrawal-done-text" class="muted"></p>
         </div>
       </section>
     </div>
@@ -286,7 +348,21 @@ const LPS_MODALS_HTML = `
 
           <h3>Droit de rétractation</h3>
           <p>
-            Conformément au Code de la consommation, les produits personnalisés ne bénéficient pas du droit de rétractation. Pour les produits non personnalisés, un droit de rétractation de 14 jours peut s’appliquer à compter de la réception.
+            Pour les produits non personnalisés, vous disposez d’un délai de 14 jours à compter du lendemain de la réception pour exercer votre droit de rétractation, sans avoir à vous justifier.
+            Conformément au Code de la consommation, les produits personnalisés (prénom, motif ou couleurs sur mesure, photo de votre animal…) ne bénéficient pas du droit de rétractation.
+          </p>
+          <p>
+            <strong>Comment faire :</strong> utilisez le lien <button type="button" class="legal-inline-link js-open-withdrawal">« Renoncer au contrat ici »</button>, présent en bas de chaque page, en indiquant votre email et votre numéro de commande. Un accusé de réception vous est envoyé par email.
+          </p>
+          <p>
+            <strong>Retour et remboursement :</strong> les articles doivent être renvoyés dans les 14 jours suivant votre demande ; les frais de retour sont à votre charge.
+            Le remboursement, frais de livraison initiaux compris, est effectué par le même moyen de paiement au plus tard 14 jours après réception de votre demande. Il peut être différé jusqu’à la récupération des articles ou la preuve de leur expédition.
+          </p>
+          <p data-box-paused>
+            <strong>Box broderie :</strong> la box est actuellement en pause : aucun abonnement n’est proposé.
+          </p>
+          <p data-box-active>
+            <strong>Abonnement box :</strong> l’abonnement est résiliable à tout moment via « Gérer mon abonnement » ; aucun nouveau prélèvement n’est effectué après la résiliation et une box déjà payée reste envoyée.
           </p>
 
           <h3>Propriété intellectuelle</h3>
@@ -374,13 +450,13 @@ const LPS_MODALS_HTML = `
                   <label class="pill-toggle-label" for="box-cadence-bimonthly">1 box / 2 mois</label>
                 </div>
                 <p class="muted" id="box-subscribe-price-hint">
-                  À chaque fois, <span id="box-subscribe-unit-price">19,50</span>&nbsp;€ par box — livraison comprise.
+                  À chaque fois, <span id="box-subscribe-unit-price">…</span>&nbsp;€ par box — livraison comprise.
                 </p>
               </div>
               <p class="helper" id="box-once-summary" hidden>
                 <strong>Coffret trois mois</strong> : trois kits à ouvrir au fil des semaines, <strong>une livraison par mois</strong>
               </p>
-              <span class="box-intent-label">Pour qui ?</spa	n>
+              <span class="box-intent-label">Pour qui ?</span>
               <div class="pill-toggle pill-toggle--compact pill-toggle--fit" role="radiogroup" aria-label="Pour soi ou à offrir">
                 <input class="pill-toggle-input" type="radio" name="box-intent" id="box-intent-self" value="self" checked />
                 <label class="pill-toggle-label" for="box-intent-self">Moi</label>
@@ -440,6 +516,10 @@ const LPS_MODALS_HTML = `
           <p id="box-paypal-step-intro" class="muted">Redirection vers PayPal pour confirmer l'abonnement — une minute, et c’est bouclé.</p>
           <p id="box-paypal-step-recap" class="muted"></p>
           <p class="muted">Après validation, la confirmation habituelle arrive par email.</p>
+          <label class="cgv-consent">
+            <input type="checkbox" id="box-cgv" />
+            <span>J'ai lu et j'accepte les <button type="button" class="legal-inline-link js-open-legal">conditions générales de vente</button>, dont le droit de rétractation.</span>
+          </label>
           <div class="order-cart-actions">
             <button type="button" class="btn btn-primary" id="box-paypal-continue-btn">Continuer vers PayPal</button>
             <button type="button" class="btn btn-ghost" id="box-paypal-back-btn">Modifier les infos</button>
